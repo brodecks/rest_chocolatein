@@ -48,6 +48,10 @@ class MyAccessBDD extends AccessBDD{
                 //return $this->uneFonction(parametres);
             case "produit_specifique" :
                  return $this->selectMotCle($champs);
+            case "variantes" :
+                return $this->selectVariantes($champs);
+            case "intolerance":
+                return $this->selectIntolerance($champs);
             default:
                 // cas général
                 return $this->selectTuplesOneTable($table, $champs);
@@ -182,5 +186,33 @@ class MyAccessBDD extends AccessBDD{
         // ajoute le % au paramètre
         $champsRequete['cle'] = '%' . $champs['cle'] . '%';        
         return $this->conn->queryBDD($requete, $champsRequete);		
+    }
+    
+    /**
+     * récupère les produits (id, nom) avec le nombre de variantes (détailsà par produit
+     * @return array|null
+     */
+    private function selectVariantes() : ?array {
+        $req = "select p.id, p.nom, count(*) as 'variantes' ";		
+        $req .= "from produit p left join details_produits dp on p.id = dp.idproduit ";		
+        $req .= "group by p.id, p.nom ";		
+        return $this->conn->queryBDD($req);               
+    }
+    
+    private function selectIntolerance(?array $champs) : ?array{
+        if(empty($champs)){
+            return null;
+        }
+        if(!array_key_exists('ingredient', $champs)){
+            return null;  
+        }
+        // construction de la requête
+        $requete = "select p.nom, p.description, dp.details ";
+        $requete .= "from produit p left join details_produits dp on (p.id = dp.idproduit) ";
+        $requete .= "where p.description not like :ingredient and dp.details not like :ingredient ";
+        $requete .= "order by p.nom";
+        // ajoute le % au paramètre
+        $champsRequete['ingredient'] = '%' . $champs['ingredient'] . '%';        
+        return $this->conn->queryBDD($requete, $champsRequete);
     }
 }
